@@ -36,7 +36,9 @@ msgq_python = envNanobind.Program(f'msgq/_ipc{python_suffix}', ['msgq/ipc_py.cc'
 
 # Build Vision IPC
 vipc_files = ['visionipc.cc', 'visionipc_server.cc', 'visionipc_client.cc']
-if File('/dev/ion').exists():
+if arch == 'larch64':
+  vipc_files += ['visionbuf_cl.cc']
+elif File('/dev/ion').exists():
   vipc_files += ['visionbuf_ion.cc']
 else:
   vipc_files += ['visionbuf.cc']
