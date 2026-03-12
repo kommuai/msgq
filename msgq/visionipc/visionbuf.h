@@ -17,13 +17,15 @@ class VisionBuf {
   size_t len = 0;
   size_t mmap_len = 0;
   void * addr = nullptr;
-  uint64_t *frame_id;
+  uint64_t *frame_id = nullptr;
   int fd = 0;
 
   size_t width = 0;
   size_t height = 0;
   size_t stride = 0;
   size_t uv_offset = 0;
+  bool frame_id_in_buf = true;
+  uint64_t frame_id_fallback = 0;
 
   // YUV
   uint8_t * y = nullptr;
