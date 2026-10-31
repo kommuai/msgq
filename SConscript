@@ -35,13 +35,11 @@ msgq = env.Library('msgq', msgq_objects)
 msgq_python = envNanobind.Program(f'msgq/_ipc{python_suffix}', ['msgq/ipc_py.cc', nanobind_lib], LIBS=envNanobind["LIBS"]+[msgq]+common)
 
 # Build Vision IPC
-vipc_files = ['visionipc.cc', 'visionipc_server.cc', 'visionipc_client.cc']
+vipc_files = ['visionipc.cc', 'visionipc_server.cc', 'visionipc_client.cc', 'frame_lease.cc', 'visionbuf.cc']
 if arch == 'larch64':
   vipc_files += ['visionbuf_cl.cc']
 elif File('/dev/ion').exists():
   vipc_files += ['visionbuf_ion.cc']
-else:
-  vipc_files += ['visionbuf.cc']
 vipc_sources = [f'{visionipc_dir.abspath}/{f}' for f in vipc_files]
 
 vipc_objects = env.SharedObject(vipc_sources)
@@ -61,5 +59,7 @@ if "-fsanitize=address" not in env["LINKFLAGS"]:
 
 if GetOption('extras'):
   env.Program('msgq/test_runner', ['msgq/msgq_tests.cc'], LIBS=[msgq]+common)
+  env.Program(f'{visionipc_dir.abspath}/test_runner', [f'{visionipc_dir.abspath}/visionipc_tests.cc'],
+              LIBS=vipc_libs + ['pthread'])
 
 Export('visionipc', 'msgq', 'msgq_python')

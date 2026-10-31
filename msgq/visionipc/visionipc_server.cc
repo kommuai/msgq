@@ -5,6 +5,7 @@
 #include <limits>
 #include <string>
 #include <vector>
+#include <cstring>
 
 #include <poll.h>
 #include <sys/socket.h>
@@ -12,6 +13,7 @@
 
 #include "msgq/visionipc/visionipc.h"
 #include "msgq/visionipc/visionipc_server.h"
+#include "common/swaglog.h"
 
 std::string get_endpoint_name(std::string name, VisionStreamType type){
   return "visionipc_" + name + "_" + std::to_string(type);
@@ -77,7 +79,14 @@ void VisionIpcServer::register_external_buffers(VisionStreamType type, const std
 
 
 void VisionIpcServer::start_listener(){
+  assert(!listener_thread.joinable());
+  should_exit = false;
   listener_thread = std::thread(&VisionIpcServer::listener, this);
+}
+
+void VisionIpcServer::stop_listener() {
+  should_exit = true;
+  if (listener_thread.joinable()) listener_thread.join();
 }
 
 
@@ -106,7 +115,20 @@ void VisionIpcServer::listener(){
 
     // Handle incoming request
     int fd = accept(sock, NULL, NULL);
-    assert(fd >= 0);
+    if (fd < 0) {
+      if (errno == EINTR || errno == EAGAIN) continue;
+      if (!should_exit) LOGE("VisionIPC accept failed: %s", std::strerror(errno));
+      break;
+    }
+
+    // Bound the listener lifetime if a local client connects but never sends
+    // its stream request. Shutdown must not wait forever on an idle peer.
+    struct pollfd request = {.fd = fd, .events = POLLIN, .revents = 0};
+    int ready = poll(&request, 1, 1000);
+    if (ready <= 0 || !(request.revents & POLLIN)) {
+      close(fd);
+      continue;
+    }
 
     VisionStreamType type = VISION_STREAM_LIST;
     int r = ipc_sendrecv_with_fds(false, fd, &type, sizeof(type), nullptr, 0, nullptr);
@@ -123,7 +145,10 @@ void VisionIpcServer::listener(){
         available_stream_types.push_back(stream_type);
       }
       r = ipc_sendrecv_with_fds(true, fd, available_stream_types.data(), available_stream_types.size() * sizeof(VisionStreamType), nullptr, 0, nullptr);
-      assert(r == available_stream_types.size() * sizeof(VisionStreamType));
+      if (r != static_cast<int>(available_stream_types.size() * sizeof(VisionStreamType))) {
+        close(fd);
+        continue;
+      }
       close(fd);
       continue;
     }
@@ -191,14 +216,7 @@ void VisionIpcServer::send(VisionBuf * buf, VisionIpcBufExtra * extra, bool sync
 }
 
 VisionIpcServer::~VisionIpcServer(){
-  should_exit = true;
-  if (listener_thread.joinable()) {
-    int sock = ipc_connect(get_ipc_path(name).c_str());
-    if (sock >= 0) {
-      close(sock);
-    }
-    listener_thread.join();
-  }
+  stop_listener();
 
   // VisionBuf cleanup
   for (auto const& [type, buf] : buffers) {

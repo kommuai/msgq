@@ -5,12 +5,31 @@
 #define VISIONBUF_SYNC_FROM_DEVICE 0
 #define VISIONBUF_SYNC_TO_DEVICE 1
 
-// Stream ids are opaque to visionipc. Producers/consumers pick an id when
-// creating a stream; the sentinel below is reserved to request the list of
-// available streams from a server.
+// Stream ids are opaque to VisionIPC. These named IDs preserve the Kommu
+// camera streams while keeping the upstream uint32_t wire contract.
 typedef uint32_t VisionStreamType;
 constexpr VisionStreamType VISION_STREAM_LIST = 0xffffffff;
 constexpr size_t VISIONIPC_MAX_STREAMS = 64;
+constexpr VisionStreamType VISION_STREAM_ROAD = 0;
+constexpr VisionStreamType VISION_STREAM_DRIVER = 1;
+constexpr VisionStreamType VISION_STREAM_WIDE_ROAD = 2;
+constexpr VisionStreamType VISION_STREAM_MAP = 3;
+constexpr VisionStreamType VISION_STREAM_ENC_ROAD = 4;
+constexpr VisionStreamType VISION_STREAM_ENC_DRIVER = 5;
+constexpr VisionStreamType VISION_STREAM_ENC_WIDE_ROAD = 6;
+constexpr VisionStreamType VISION_STREAM_SIDE_FRONT_LEFT = 7;
+constexpr VisionStreamType VISION_STREAM_SIDE_FRONT_RIGHT = 8;
+constexpr VisionStreamType VISION_STREAM_SIDE_BACK_LEFT = 9;
+constexpr VisionStreamType VISION_STREAM_SIDE_BACK_RIGHT = 10;
+
+inline VisionStreamType encoder_stream_for_camera(VisionStreamType stream) {
+  switch (stream) {
+    case VISION_STREAM_ROAD: return VISION_STREAM_ENC_ROAD;
+    case VISION_STREAM_DRIVER: return VISION_STREAM_ENC_DRIVER;
+    case VISION_STREAM_WIDE_ROAD: return VISION_STREAM_ENC_WIDE_ROAD;
+    default: return VISION_STREAM_LIST;
+  }
+}
 
 class VisionBuf {
  public:
