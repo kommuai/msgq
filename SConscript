@@ -36,9 +36,8 @@ msgq_python = envNanobind.Program(f'msgq/_ipc{python_suffix}', ['msgq/ipc_py.cc'
 
 # Build Vision IPC
 vipc_files = ['visionipc.cc', 'visionipc_server.cc', 'visionipc_client.cc', 'frame_lease.cc', 'visionbuf.cc']
-if arch == 'larch64':
-  vipc_files += ['visionbuf_cl.cc']
-elif File('/dev/ion').exists():
+# KA2 (larch64) uses shm VisionBuf in visionbuf.cc (RK DMA-BUF is owned by camerad).
+if arch != 'larch64' and File('/dev/ion').exists():
   vipc_files += ['visionbuf_ion.cc']
 vipc_sources = [f'{visionipc_dir.abspath}/{f}' for f in vipc_files]
 

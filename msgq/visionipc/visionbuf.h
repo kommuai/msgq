@@ -21,6 +21,7 @@ constexpr VisionStreamType VISION_STREAM_SIDE_FRONT_LEFT = 7;
 constexpr VisionStreamType VISION_STREAM_SIDE_FRONT_RIGHT = 8;
 constexpr VisionStreamType VISION_STREAM_SIDE_BACK_LEFT = 9;
 constexpr VisionStreamType VISION_STREAM_SIDE_BACK_RIGHT = 10;
+constexpr VisionStreamType VISION_STREAM_MAX = VISION_STREAM_SIDE_BACK_RIGHT + 1;
 
 inline VisionStreamType encoder_stream_for_camera(VisionStreamType stream) {
   switch (stream) {
